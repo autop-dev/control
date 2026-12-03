@@ -1,0 +1,95 @@
+# Implementation Plan: Configurable PR feedback sources
+
+**Branch**: `070-pr-feedback-sources` | **Date**: 2026-11-10 | **Spec**: [spec.md](spec.md)
+**Delivery**: one epic in `autop-dev/atc` with two story sub-issues, both in `autop-dev/atc`, on the integration branch `epic/070-pr-feedback-sources`. US2 is blocked by US1 (it reads the accessors US1 adds). No other repository.
+
+## Summary
+
+PR feedback admission is a set of code constants in `atc/flows/intake_pr.py`: every bot but the Reviewer App is dropped, every human needs write standing. US1 adds a validated `review.feedback` object (`humans`, `bots`, `max_rounds_per_head`) to project configuration, parses it into `ProjectConfig` with three accessors, documents it in the starter, reports the effective values on the project payload, and makes the human gate follow `humans`. US2 lets a formal review by a bot listed for the repository build one `address_review` job whose feedback is the review body plus a bounded digest of the review's own inline comments (`source: "external"`, existing packet fields), counts such jobs per PR head, and escalates `needs-human` when `max_rounds_per_head` is reached. No wire, runner, schema or route change.
+
+## Technical Context
+
+- **atc** (inspected at `d0552aac5b974295bb5ce4c8e2e36738277b01a5`): Python 3.13, FastAPI, psycopg 3, pytest with disposable PostgreSQL (`tests/world.py`, `tests/conftest.py` `requires_db`), `tests/fakegithub.py`.
+- Intake: `atc/flows/intake.py` (`MENTION_TRIGGER_ASSOCIATIONS` :60; `Work` :98 with `config`, `bots`, `job(spec, *, after, on_refusal)`, `stopped`, `note`; `planned` helper); `atc/flows/intake_pr.py` (`review_event` :106, `review_comment_event` :128, `dispatch_review` :186 — bot-author gate :210-214, empty-body gate, mention gates, labels/reactive/terminal/hold gates, write-standing gate :285-288, review-id consumed check and `w.job` :289-313; `_rearm_terminal_for_human` :330; `_terminal_holds` :338); `atc/flows/intake_review.py` (`state` :31, `clear` :130, `set_state` :135, `_review_refused` :221 — the escalation shape).
+- Builder: `atc/flows/pr_jobs.py` (`MENTION_CONTEXT_MAX_BYTES` :49, `_HUNK_LIMIT`, `build_address_review_job` :210 with the review branch :244-282 and the human branch :284-305, `_mention` :388); `atc/flows/followups.py` :88-100 passes `source`.
+- GitHub reads: `atc/github/pulls.py` (`reviews` :156 — the paginated list model, `review` :396, `review_comment` :407, `issue_comment` :418, `labels_of` :388); `atc/flows/mention_context.py` (`_UNAVAILABLE` :17, `_anchor` :24, `_thread_block` :40, `build` :239).
+- Settle: `atc/flows/outcomes_pr.py` `address_review` (:50; `bot = source == "bot"`, `mark_consumed` :70, `mention = source == "mention"` :153); `atc/flows/outcomes.py` (`consumed_key` :273, `mark_consumed` :277, `review_key` :287). Store: `atc/store/counters.py` (`reset` :88, `evidence` :96, `set_evidence` :105).
+- Config: `atc/projectconfig/policy.py` (`review_skip_files` :36 with the unknown-key set :43, `review_approval_gate` :61, `LIMIT_DEFAULTS` :287, `limits` :295 — the validator model, `scheduler` :320, `reviewer_lists` :382); `atc/projectconfig/schema.py` (`_REPO` :465, `repo_keyed` :524, `deep_copy`); `atc/projectconfig/__init__.py` (`PROJECT_KEYS` :37, `ProjectConfig` :60, `review_approval_gate` field :78, `parse` :141 with the `review_*` kwargs :204-207, `limits_of` :236, `for_project` :270); `atc/projectconfig/starter.json` (`review` :280-283, `_help` :326-332).
+- API: `atc/api/v1.py` `_project` :119 (`scheduler` :133, `limits` :137).
+- Runner (read-only, unchanged): `autop_runner/executor/review_task.py` `build_task` and `address_review.py` :298/:338 compare `source` with `"mention"` only.
+- Tests: `tests/test_review_terminal.py` (webhook intake model: `world`, `_send`, `_pr`, `_bot_review`, `_terminal`, `_jobs`), `tests/test_review_mentions.py` (`send`, `jobs`, `_pr`, `_inline_comment`; :216, :413), `tests/test_review_jobs.py` (`_project(api, config)`, `followups.build` :577-620), `tests/test_mention_context.py`, `tests/test_projectconfig.py` (the 068 `limits` validator test), `tests/test_api_v1.py` (:90, :208, the 068 limits tests), `tests/test_project_starter.py`, `tests/fakegithub.py` (`reviews` :152, review-by-id and list :979-989, `review_comments` :160 and the `/pulls/comments/{id}` route :377).
+
+## Constitution Check
+
+Pre-design and post-design: PASS.
+
+- I Tenancy and organisation boundaries: the object is part of `projects.config`, read through the workspace-scoped project row every intake already resolved; `bots` keys are validated against the project's organisation with `repo_keyed`; no new query path.
+- II Credential and execution separation: the digest carries review text GitHub already shows on the PR; the job token is the per-job Coder token as for a human review; nothing new crosses to the runner, the prompt or the logs.
+- III Durable state and fenced mutations: the round tuple is written in the job insert's transaction (`after`); the escalation goes through the outbox like every GitHub mutation; the consumed-review record is unchanged.
+- IV Trusted intake and bounded execution: the new admission is opt-in per project and per named bot; every existing hold (labels, `needs-human`, terminal, consumed id, marker, Coder self-check) runs first; the per-head cap (1–10) bounds a third party's rounds and escalates to a person; a runner report still cannot widen policy.
+- V Versioned contracts and core semantics: no packet key, protocol range, schema or route changes (research R1); the core's `_dispatch_review` order is preserved with two inserted branches; D52's narrowing stays the default and its widening is a dated decision.
+- VI Self-development and release boundaries: fakes and a disposable database; the atc release is inert for every project without the object (SC-002).
+
+## Design (US1 — atc: the `review.feedback` object and the human gate)
+
+1. `atc/projectconfig/policy.py`: constants `FEEDBACK_HUMANS = ("write", "any", "none")`, `FEEDBACK_DEFAULTS = {"humans": "write", "bots": {}, "max_rounds_per_head": 2}`, `FEEDBACK_MAX_ROUNDS = 10`, `_BOT_LOGIN = re.compile(r"^[A-Za-z0-9-]+\[bot\]$")`; `review_feedback(scope, review, org_login, problems) -> dict` with the problem texts of data-model.md: `review` not a dict or without `feedback` → a fresh copy of the defaults; `feedback` not a dict → problem + defaults; unknown keys → problem; `humans` validated against the enum; `bots`: not a dict → problem + `{}`; for each key, `*` kept, any other key passed as a one-entry map to `schema.repo_keyed(scope, "review.feedback.bots", {key: value}, org_login, problems)` so its wording reports a bad or foreign key; each surviving value must be a list of strings matching `_BOT_LOGIN` (else the per-key problem and the key dropped), stored lower-cased and de-duplicated; `max_rounds_per_head`: `type(v) is int and 1 <= v <= FEEDBACK_MAX_ROUNDS`. `review_skip_files`'s unknown-key set (:43) gains `"feedback"`.
+2. `atc/projectconfig/__init__.py`: field `review_feedback: dict = dataclasses.field(default_factory=lambda: schema.deep_copy(policy.FEEDBACK_DEFAULTS))`; `parse()` passes `review_feedback=policy.review_feedback(scope, raw.get("review"), org_login, problems)`; accessors `feedback_humans` (property, str), `feedback_bots_for(repo) -> frozenset[str]` (the `*` list ∪ the repo's list, case-insensitive repo match), `feedback_max_rounds` (property, int).
+3. `atc/projectconfig/starter.json`: `review.feedback` with the defaults after `approval_gate`; `_help.review`: "skip_files: globs the reviewer ignores. approval_gate: the finding severity that blocks approval (blocking, should, or an object of repository patterns). feedback.humans: whose PR comments and reviews become the Coder's feedback — write (owners, members, collaborators; default), any (every GitHub user), none (only @autop-coder mentions by people with write access). feedback.bots: per repository ('*' for all) the external reviewer bot logins, e.g. copilot-pull-request-reviewer[bot], whose reviews with inline comments the Coder addresses; Autop's own Apps are never governed by this list. feedback.max_rounds_per_head: how many such bot reviews are addressed on one PR head before Autop labels needs-human (1–10, default 2)."
+4. `atc/flows/intake_pr.py` `dispatch_review` (:285-288): the write-standing gate becomes
+   `if login != reviewer: humans = w.config.feedback_humans; if humans == "none": w.note("human feedback disabled (review.feedback.humans: none)"); return` / `if humans == "write" and assoc not in MENTION_TRIGGER_ASSOCIATIONS: <existing note>; return`. Everything before it (re-arm, mention gates with their own write-standing checks, labels, holds) and after it is unchanged. US2 adds `and not external` to this `if`.
+5. `atc/api/v1.py` `_project`: `"feedback": schema.deep_copy(cfg.review_feedback)` beside `limits` (import `schema` from `atc.projectconfig` or reuse `copy.deepcopy`).
+6. Tests (tasks.md): `tests/test_projectconfig.py` validator table and defaults (S1.1, S1.3); `tests/test_api_v1.py` round trip, 422 variants, payload (S1.2, S1.3); `tests/test_review_mentions.py` (or a new `tests/test_review_feedback.py` sharing its helpers) for `humans` `any`/`none` and the untouched mention gates (S1.4–S1.6); `tests/test_project_starter.py` (S1.7).
+
+## Design (US2 — atc: external reviewer bots)
+
+1. `atc/github/pulls.py`: `review_comments(client, token, repo, number, review_id) -> list[dict]` — `GET /repos/{repo}/pulls/{number}/reviews/{review_id}/comments`, paginated as `reviews` is, `what="GET /repos/{repo}/pulls/{number}/reviews/{id}/comments"`.
+2. `atc/flows/mention_context.py`: public `inline_digest(review_id: int, login: str, comments: list[dict], *, max_bytes: int) -> str` rendering the header `--- Inline comments of review {review_id} by {login} ({n}) ---` and, per top-level comment (`in_reply_to_id` is None) in listing order: the anchor through `_anchor({"path", "line": line or original_line, "start_line": start_line or original_start_line, "side"})` with ` (outdated line)` appended when `line` is None and `original_line` is not; the ```` ```diff ```` fenced `diff_hunk` cut at `pr_jobs._HUNK_LIMIT` (moved or re-exported so `mention_context` does not import `pr_jobs`); the body. Bounding: while the rendering exceeds `max_bytes`, drop the hunk of the last comment that still has one; then drop whole comments from the end while more than one remains; append `[… truncated by the receiver at {max_bytes} bytes]` when anything was dropped. The first comment's anchor and body are never dropped.
+3. `atc/flows/pr_jobs.py` `build_address_review_job`: a new branch when `source == "external"`: requires `review_id` (else `Rejected("external feedback needs a review id")`); reads `pulls.review` (404 → the existing "review … is not on PR" rejection); the login must end in `[bot]` (else `Rejected(f"external review by {login} is not a bot")`); `state = review.state.lower()`; `comments = [c for c in pulls.review_comments(...) if c.get("in_reply_to_id") is None]`; `if not comments and not (state == "changes_requested" and body): raise Rejected("external review without findings — nothing to address")`; `digest = mention_context.inline_digest(review_id, login, comments, max_bytes=max(MENTION_CONTEXT_MAX_BYTES - len(body.encode()), 2_000)) if comments else ""`; `feedback = "\n\n".join(part for part in (body, digest) if part)`; packet `|= {"feedback", "state", "source": "external", "review_id", "trigger_comment_id": None}`; key `address_review:{repo_id}#{number}:review:{review_id}`. The `mention` derivation becomes `source not in ("human", "external") and (...)`.
+4. `atc/flows/intake_pr.py` `dispatch_review`: after the Coder self-check and before the bot-author gate, `external = (login.endswith("[bot]") or actor_type == "Bot") and login != reviewer and login.lower() in w.config.feedback_bots_for(w.repo)`. When `external`: `review_id is None` → note `"external reviewer inline comment — carried by its review"` if `comment_kind == "review"` else `"bot author"`, return; `state.lower() not in ("commented", "changes_requested")` → note `"external review without findings — nothing to address"`, return. The bot-author gate becomes `if (...) and login != reviewer and not external`; the empty-body gate and both mention gates are skipped for `external` (`if not external and not body.strip()`, `if not external and reviewer_mention…`, the coder-mention `if` gains `not external`); the write-standing gate (US1 step 4) gains `and not external`. In the `review_id is not None` branch, after the consumed/handled check: `if external: _external_review(w, d, pr, review_id, login)` else the existing `w.job`.
+5. `atc/flows/intake_pr.py` `_external_review(w, d, pr, review_id, login)`: reads `pulls.pull` (GitHubError → note "PR #n unreadable", return) for `head = rc.commit_oid(head.sha)`; `tuple = _state(w, _external_key(w, pr))`; `rounds = tuple["rounds"] if tuple.get("head") == head else 0`; `cap = w.config.feedback_max_rounds`; if `rounds >= cap`: `_external_cap(w, d, pr, head, rounds, login)`, return; else `w.job({"kind": "address_review", "number": pr, "review_id": review_id, "source": "external", "priority": "P1"}, after=lambda conn, _: counters.set_evidence(conn, ws, pid, key, {"head": head, "rounds": rounds + 1}))`. `_external_key(w, pr) = f"extreview-rounds:{w.repo}#{pr}"`.
+6. `atc/flows/intake_pr.py` `_external_cap(w, d, pr, head, rounds, login)`: the `_review_refused` shape — a `JobRecord` (kind `address_review`, state `needs_human`, `mutating=False`, packet `{"pr": pr, "head_sha": head, "source": "external"}`, note `f"external review rounds exhausted ({rounds} on this head) — needs a human"`) and `w.stopped(record, [planned("escalate", f"job:{id}:escalate", w.repo_id, pr, entity="pr", policy_id="external-review-round-cap", reason=<data-model.md text>, designated_reviewer=True)])`. No status step, no terminal tuple (the hold label does the holding; `needs-human` removal re-enables as for every hold).
+7. Tests (tasks.md): `tests/fakegithub.py` gains `self.review_comments_by_review: dict[tuple[str, int], list[dict]]` and the `GET /repos/{r}/pulls/{n}/reviews/{id}/comments` route (authorised like the review-by-id read; an unknown review → `[]`); `tests/test_review_external.py` (new; helpers modelled on `test_review_terminal.py`) for S2.1–S2.7; `tests/test_review_jobs.py` for the builder's refusals and packet (S2.1, S2.4, S2.8); `tests/test_mention_context.py` for `inline_digest` rendering and bounding.
+
+## Contracts and consumers
+
+- **Project configuration** gains the optional `review.feedback` object (`humans`, `bots`, `max_rounds_per_head`). Writer: the console's JSON editor through `PATCH …/projects/{id}` (422 on problems). Readers: `intake_pr.dispatch_review` (US1 the human gate; US2 the external gate and cap), `v1._project`.
+- **Project payload** gains `feedback: {"humans": str, "bots": {key: [logins]}, "max_rounds_per_head": int}` (effective values) on list, get, create and patch. Consumer today: none (the console ignores unknown fields).
+- **Intake notes** (job-less outcomes, visible in the console's delivery log): "human feedback disabled (review.feedback.humans: none)", "external reviewer inline comment — carried by its review", "external review without findings — nothing to address", "external review rounds exhausted (N on this head) — needs a human"; the builder refusal note "address_review refused: external review without findings — nothing to address".
+- **`address_review` packet**: `source` may now be `"external"`; no field added or renamed (research R1). Runner: unchanged, every version.
+- **Escalation** `external-review-round-cap` (`needs-human` + marker comment) through the existing outbox `escalate` step.
+- **Retry-state key** `extreview-rounds:<repo>#<n>` (new key in the existing table).
+- **Starter configuration** gains `review.feedback` and `_help.review`.
+- No runner, protocol, schema, route, label-name, board or App-permission change.
+
+## Size budget
+
+| Story | File | Change | Lines (low–high) |
+|---|---|---|---|
+| US1 | `atc/projectconfig/policy.py` | constants, `review_feedback()`, unknown-key set | 45–60 |
+| US1 | `atc/projectconfig/__init__.py` | field, parse kwarg, three accessors | 12–18 |
+| US1 | `atc/projectconfig/starter.json` | `feedback` object, `_help.review` | 7–8 |
+| US1 | `atc/flows/intake_pr.py` | the `humans` gate | 6–10 |
+| US1 | `atc/api/v1.py` | payload field, import | 1–3 |
+| **US1 total** | | | **71–99** (upper bound 99 ≤ 300) |
+| US2 | `atc/github/pulls.py` | `review_comments` | 6–10 |
+| US2 | `atc/flows/mention_context.py` | `inline_digest` and its bounding | 30–42 |
+| US2 | `atc/flows/pr_jobs.py` | external branch, `mention` derivation | 28–40 |
+| US2 | `atc/flows/intake_pr.py` | `external` flag and five gate edits, `_external_review`, `_external_cap`, `_external_key`, imports | 48–68 |
+| **US2 total** | | | **112–160** (upper bound 160 ≤ 300) |
+
+Counting rule: added + deleted non-blank production lines, a replaced line counts both sides; comments, docstrings, tests and the test fake excluded. Excluded test work: US1 ≈ 170 lines (`test_projectconfig.py` ≈ 45, `test_api_v1.py` ≈ 50, `test_review_mentions.py`/`test_review_feedback.py` ≈ 65, `test_project_starter.py` ≈ 6); US2 ≈ 260 lines (`fakegithub.py` ≈ 15, `test_review_external.py` ≈ 170, `test_review_jobs.py` ≈ 45, `test_mention_context.py` ≈ 30). Gates: `ruff format --check`, `ruff check` (seconds); `pytest -v` against a disposable PostgreSQL (CPU-bound, ≈1.5 min on four local xdist workers, three CI shards of 5–6 min each; rerun a named "GitHub unavailable" flake with `-n 0`); compose `config -q` (seconds). Each story's implementation, gates, self-review and publication fit the 3600 s job deadline.
+
+## Project Structure
+
+Control: `spec.md`, `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `tasks.md`, `analysis.md`, `DECISIONS.md`, `checklists/`.
+
+| Story | Repo | Files |
+|---|---|---|
+| US1 | `autop-dev/atc` | `atc/projectconfig/policy.py`, `atc/projectconfig/__init__.py`, `atc/projectconfig/starter.json`, `atc/flows/intake_pr.py`, `atc/api/v1.py`; tests `tests/test_projectconfig.py`, `tests/test_api_v1.py`, `tests/test_review_mentions.py` (or `tests/test_review_feedback.py`), `tests/test_project_starter.py` |
+| US2 | `autop-dev/atc` | `atc/github/pulls.py`, `atc/flows/mention_context.py`, `atc/flows/pr_jobs.py`, `atc/flows/intake_pr.py`; tests `tests/fakegithub.py`, `tests/test_review_external.py`, `tests/test_review_jobs.py`, `tests/test_mention_context.py` |
+
+Both stories touch `atc/flows/intake_pr.py`; US2 is blocked by US1 and branches from the integration branch after US1's PR merges into it, so the edits never race.
+
+## Complexity Tracking
+
+None: no constitution gate is bent. The two structural choices (the review's own comments listing instead of GraphQL threads, R2; `source: "external"` on the existing packet, R1) are recorded in research.md and DECISIONS.md.

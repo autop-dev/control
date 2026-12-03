@@ -1,0 +1,23 @@
+# Decisions: A refused coder mention or human feedback answers on the PR
+
+## 2026-10-22 — A refused explicit human request answers on the pull request
+
+When a person with write standing asks Autop to act on a pull request (a `@autop-coder` mention, a `/autop` command, or their own feedback comment or review on a reactive PR) and the `address_review` builder refuses the job, the plane posts one reply on the PR as Autop ATC, naming the bounded reason and how to ask again. Today the refusal is only a delivery note in PostgreSQL (`Work.job`: `"<kind> refused: <reason>"`), so the person sees nothing; on example-shop/shop-api#392 a member's `/autop review` and an earlier write-access comment both vanished this way while the plane had refused them for a spec-pin error.
+
+The core posted one-time refusal comments only for the mention refusals it decided at intake (`refuse_coder_mention`: closed, fork, unreadable). Extending the same mechanism (`comment_once`, marker, token) to the builder's refusals is a divergence from the core's note-only behaviour, recorded here. Rejected:
+- Keeping the note-only behaviour: the console's delivery notes are not where a GitHub user looks after commenting on a PR.
+- Surfacing refusals only in the console: same reason; the request happened on GitHub and the answer belongs there.
+- Replying to every refusal, including the Reviewer App's rounds and bot suggestions: a bot cannot act on a reply, and bot-to-bot comments are how comment loops start.
+- Reacting with an emoji only (the core's `confused` on a failed issue mention): a reaction carries no reason and no next step.
+
+## 2026-10-22 — Reply by default; a small silent set; never to bots
+
+Every `Rejected` reason gets a reply unless it matches one of three cases whose reply would answer nothing: the PR is on an automation hold (`needs-human` at build time; the operator's own hold, which intake already honours silently when the label is in the payload), the PR is not open (the mention path already explains closed PRs at intake; a closed PR is not a work surface), and the triggering comment or review no longer exists or is not on this PR (its author removed it). The set is matched on the plane's own reason prefixes and asserted by tests, so a new refusal text defaults to a reply and a reworded one fails a test rather than changing behaviour silently. Bot-authored triggers (the Reviewer App's rounds, suggestions, any `[bot]` or `Bot` actor) and the plane's own marked comments are filtered before the builder runs and never get a reply; the reply itself carries the marker and is authored by the ATC bot, so it is filtered twice on redelivery. A `GitHubError` or outage during the build is not a refusal and keeps today's path (note, or 502 and redelivery). Rejected: an allow-list of "actionable" reasons (a new refusal text would then be silent, which is the failure this feature fixes), and a reply on GitHub read failures (the plane does not know whether the request would have been refused).
+
+## 2026-10-22 — Idempotency is the outbox key plus the comment token; the login is plain text
+
+The reply is planned as a `comment_once` action in the delivery's transaction under the `intake:<delivery>` group, with dedup `request-refused:<repo_id>#<pr>:<trigger>` and token `<!-- autop-request-refused trigger=<trigger> -->`, where the trigger is `comment-<id>`, `inline-<id>` or `review-<id>`. A redelivery or a re-sent webhook for the same comment plans the same key (a no-op on conflict) and the executor finds the same token on GitHub; no in-memory state. The reason passes through `redact_text` and is clipped to 500 characters although the plane composes it from bounded strings (defence in depth). The requester's login appears as plain text with a link to the comment or review, not as an `@` mention: GitHub already notifies the PR's participants, and a handle in a bot comment must never read as a command. Rejected: keying the reply by (PR, reason) as the mention refusals do (two different comments refused for the same reason would collapse into one reply, and the second requester would again see nothing), and a new table for replies (the outbox already is the durable record).
+
+## 2026-10-22 — Issue-side requests are a stated follow-up
+
+The callback lives on `Work.job`, so `issue_mention.intake` and `issue_comment_event` can adopt it without redesign; they are not wired in this story to keep it bounded (`issue_mention` already posts its own intake-time refusals). Rejected: wiring both sides now (a second set of fixtures and texts for a path the report did not exercise).

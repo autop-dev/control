@@ -1,0 +1,10 @@
+# Research: Compact runners
+
+Research completed 2026-10-15 by read-only inspection. A research sub-agent launch was attempted under speckit-plan but the thread service failed before startup; the author completed the investigation directly.
+
+- Decision: configured projects follow repository policy, including control repositories. Evidence: web src/api/types.ts exposes Project.repo_ids/control_repo_id and Runner.policy.repo_ids; ATC atc/store/runners.py permitted_repo_ids treats only null/absent as unrestricted and an explicit empty list as no repositories. Rejected: truthiness checks and capability-name mapping, which confuse no access with all access or readiness with configuration.
+- Decision: no additional endpoint. Evidence: web src/api/endpoints.ts already has workspace-scoped runners, runner, projects and all required mutations. Rejected: ATC aggregation and organisation-repository requests, which add work without missing data.
+- Decision: preserve existing helpers and presentation semantics. Evidence: Runners.tsx contains 15-second polling, action handlers, enrollment panel and revoked disclosure; RunnerEdit.tsx already reads a runner and saves its policy. Rejected: new controls or a replacement editor.
+- Decision: key resource owners on identity. Evidence: useResource intentionally retains previous data on a failed refresh. Rejected: merely changing hook dependencies, which can briefly render stale prior identity data.
+- Decision: two bounded deliveries with temporary duplication. Evidence: detailed row is over 100 source lines; extracting it counts deletions plus additions before adding a destination. Rejected: a single large refactor or artificial low line estimate. US1 builds the destination, US2 removes the original verbose row.
+- Validation: web tests/runners-jobs.spec.ts and console-design.spec.ts assert list actions/detail layout today, so migrate those expectations in the owning story rather than deleting coverage. screenshots.spec.ts already includes runners, runner edit and enrollment; add dedicated detail variants. No implementation or baseline tests performed.

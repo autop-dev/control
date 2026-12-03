@@ -1,0 +1,206 @@
+# Nightly cross-repo run (spec 007 US6, D007-04): checks out atc, runner and
+# web at `main` side by side and runs what no single repository's CI can — the
+# seam (the real runner against the real plane), the console end-to-end
+# against a real local plane with the real `autop`, and the OpenAPI snapshot
+# comparison between atc and web. It writes nothing to the three repositories
+# and never points the code under test at api.autop.dev or GitHub's API.
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cross-repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: atc
+          POSTGRES_PASSWORD: atc
+          POSTGRES_DB: atc_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U atc -d atc_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      # TOKEN RULE (S6.1, FR-019): the installation token (this step's
+      # `outputs.token`) is referenced only in the `token:` input of the three
+      # `actions/checkout` steps below — never in a `run:` block, an `env:`
+      # map, an artifact path or the job summary. The action registers it as a
+      # secret, so Actions masks it in logs; `persist-credentials: false` keeps
+      # it out of each checkout's .git/config, where the tests could read it.
+      # It is revoked when the job ends. Reviewers check every reference.
+      - name: Mint a read-only installation token
+        id: token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ secrets.AUTOP_CI_APP_ID }}
+          private-key: ${{ secrets.AUTOP_CI_APP_PRIVATE_KEY }}
+          owner: autop-dev
+          repositories: atc,runner,web
+          permission-contents: read
+      - name: Check out control
+        id: control
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # Siblings under the workspace: atc's seam test finds the runner at
+      # `../runner` from the atc checkout.
+      - name: Check out atc
+        id: atc
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: autop-dev/atc
+          ref: main
+          path: atc
+          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
+      - name: Check out runner
+        id: runner
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: autop-dev/runner
+          ref: main
+          path: runner
+          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
+      - name: Check out web
+        id: web
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: autop-dev/web
+          ref: main
+          path: web
+          token: ${{ steps.token.outputs.token }}
+          persist-credentials: false
+      - name: Set up Python 3.13
+        id: python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Set up Node 22
+        id: node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: "22"
+
+      # S6.4, FR-018: web's contract check mocks the plane from its copy of
+      # atc's snapshot; a stale copy would let it pass against routes atc no
+      # longer serves. A missing file counts as a difference.
+      - name: OpenAPI snapshot copies match
+        id: snapshot
+        run: |
+          a=atc/openapi.json
+          b=web/tests/support/openapi.json
+          sha256sum "$a" "$b" || true
+          if ! cmp -s "$a" "$b"; then
+            echo "::error::$a and $b differ. Refresh web's copy from a checkout next to atc: cp ../atc/openapi.json tests/support/openapi.json"
+            exit 1
+          fi
+
+      # Runs after a snapshot mismatch too, so the test steps still report,
+      # but only when every checkout and toolchain step succeeded.
+      - name: Install atc (with the runner package) and the runner
+        id: install
+        if: >-
+          ${{ !cancelled() && steps.control.outcome == 'success'
+          && steps.atc.outcome == 'success' && steps.runner.outcome == 'success'
+          && steps.web.outcome == 'success' && steps.python.outcome == 'success'
+          && steps.node.outcome == 'success' }}
+        run: |
+          cd atc
+          python -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt
+          .venv/bin/pip install -q -e ../runner
+          cd ../runner
+          python -m venv .venv
+          .venv/bin/pip install -q -e ".[dev]"
+          echo "RUNNER_BIN=$PWD/.venv/bin/autop" >> "$GITHUB_ENV"
+
+      # S6.2: both seam tests must run; the next step turns a skip into red.
+      - name: Seam (atc tests/test_seam.py against the runner checkout)
+        id: seam
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: atc
+        env:
+          ATC_TEST_DATABASE_URL: postgresql://atc:atc@127.0.0.1:5433/atc_test
+        run: .venv/bin/pytest tests/test_seam.py -v -rs --junitxml=seam.xml 2>&1 | tee seam.log
+      - name: Seam ran every test (no skips, no errors)
+        id: seam_ran
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python3 scripts/junit_no_skips.py --min 2 atc/seam.xml
+
+      # S6.3: a database of its own, so nothing the seam leaves in `atc_test`
+      # (a serial pytest run uses it directly) reaches the console's plane.
+      - name: Console end-to-end (web tests/e2e-local.spec.ts on a local plane)
+        id: console
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U atc atc_e2e
+          scripts/nightly-e2e.sh atc web "$RUNNER_BIN" postgresql://atc:atc@127.0.0.1:5433/atc_e2e
+
+      # S6.5, FR-019: traces and test output, never a checkout (the token is
+      # not in any of these files). A job timeout cancels, so upload then too.
+      - name: Upload test output
+        id: upload
+        if: ${{ failure() || cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nightly-test-output
+          path: |
+            atc/seam.xml
+            atc/seam.log
+            web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # One line per step. Listed by hand: a JSON dump of the whole steps
+      # context would carry the token output into `env:`, which the token rule
+      # forbids. tests/test_nightly.py checks every step id is listed.
+      - name: Job summary
+        if: ${{ always() }}
+        env:
+          OUTCOMES: |-
+            Mint installation token=${{ steps.token.outcome }}
+            Check out control=${{ steps.control.outcome }}
+            Check out atc=${{ steps.atc.outcome }}
+            Check out runner=${{ steps.runner.outcome }}
+            Check out web=${{ steps.web.outcome }}
+            Set up Python 3.13=${{ steps.python.outcome }}
+            Set up Node 22=${{ steps.node.outcome }}
+            OpenAPI snapshot copies match=${{ steps.snapshot.outcome }}
+            Install atc and runner=${{ steps.install.outcome }}
+            Seam tests=${{ steps.seam.outcome }}
+            Seam ran every test=${{ steps.seam_ran.outcome }}
+            Console end-to-end=${{ steps.console.outcome }}
+            Upload test output=${{ steps.upload.outcome }}
+        run: |
+          failed=()
+          {
+            echo "### Nightly cross-repo run"
+            while IFS='=' read -r step outcome; do
+              echo "- ${step}: ${outcome:-not run}"
+              case "$outcome" in failure | cancelled) failed+=("$step") ;; esac
+            done <<< "$OUTCOMES"
+            if [ "${#failed[@]}" -gt 0 ]; then
+              printf -v names '%s, ' "${failed[@]}"
+              echo "**Failed:** ${names%, }"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

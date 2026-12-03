@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "contracts/exact-member-add.md",
+      "sha256": "3ef8e373b1229d4316097e5deecb8aebdfe9927841e033ef0b24f8ed28ab8864"
+    },
+    {
+      "path": "inputs/data-model.md",
+      "sha256": "f6f667231c3fb024ce1f3087c1cadcf010a5cc370f28565211c812537f45b8cc"
+    },
+    {
+      "path": "inputs/quickstart.md",
+      "sha256": "965749e0361b622295b4d2d707a95baaa0b70e5fb48d284fe4552cd6504187d2"
+    },
+    {
+      "path": "inputs/research.md",
+      "sha256": "11705d98faf56920f454c196d86459b59ab2be0fa50392b05070ba4ac81a56a7"
+    }
+  ]
+}

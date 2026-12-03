@@ -1,0 +1,10 @@
+# Implementation validation guide
+
+This is a future execution guide, not a claim that product tests ran during authoring. Use disposable local databases and fake GitHub data only; do not operate production accounts.
+
+1. In the assigned repository's task branch, verify the integration base contains the foundation SHA recorded in plan.md. The branch is based on `epic/076-owner-project-members`; no writes to sibling repositories or shared integration branches.
+2. Prepare fixtures: owner A whose login is not example-user, another owner B, an account admitted by example-user, one pending waitlist account, an unapproved tenant, an existing Viewer and two projects in distinct scopes.
+3. ATC: exercise the new login POST as owner A, verify persisted Member identity, project-only access, duplicate/concurrent idempotency and one audit. Exercise all unavailable targets, partial/ambiguous names, case/space normalization, malformed selector combinations, owner/Viewer targets, stale identity races, foreign projects and CSRF/Origin denial. Keep old numeric requests and candidate lists covered.
+4. Web: use stateful network mocks with an empty legacy candidate list for non-example-user. Enter an approved exact name in the Members tab, verify one POST and persistence after reload, remove with confirmation, and check failure retention, retry, inaccessible controls, keyboard interaction and both viewport sizes. Never use a production grant as a smoke test.
+5. Finish coverage and self-review fixes before running full final gates listed in tasks.md. Every verification command uses `autop-tool-output`; each runs as a separate foreground shell invocation with progress reporters. Local screenshots stay ignored and are inspected before the story PR is opened. No new CI browser job is part of this work.
+6. After verified publication, ATC manages reviews and merge. ATC release precedes web; old UI requests remain supported across the gap. Capture the actual gate timings in the PR, without secrets or authenticated URLs.

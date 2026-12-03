@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Autop Coder</title>
+  <desc id="desc">A muted blue command prompt and cursor centered on charcoal.</desc>
+  <path fill="#121415" d="M0 0h512v512H0z"/>
+  <path stroke="#aecadc" stroke-width="36" stroke-linecap="square" stroke-linejoin="miter" d="m144 184 76 72-76 72m136 0h92"/>
+</svg>

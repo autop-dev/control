@@ -1,0 +1,84 @@
+# CI for autop-dev/control: the same gates the AGENTS.md table lists for
+# `control`. Every implement job fetches spec-kit files from this repository at
+# a pinned commit, so a broken helper or a provenance-hash mismatch must fail
+# here rather than in the next job (D007-05).
+name: CI
+
+on:
+  # PRs into `epic/*` integration branches run no CI (control C56): ATC merges
+  # children on its own `Autop / …` statuses, and the epic release PR into
+  # main carries the whole integration through these gates.
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  # A main push may be pinned as a `Spec:` SHA, so each main push gets its own
+  # group (a shared group would still replace a queued main run with a newer
+  # one) and is never cancelled, even by a re-run of the same SHA.
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Explicit bash runs every step with `-eo pipefail`; the shell gates use
+    # bash arrays.
+    shell: bash
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: unittest (manifest hashes, worktree and sync helpers)
+        run: python3 -m unittest discover -s tests -v
+      # The shell gates also run after a unittest failure, so one red run
+      # reports every gate's findings. The list is written once, as its own
+      # command so a `git ls-files` failure fails the step, and must not be
+      # empty, which would let both gates pass vacuously.
+      - name: List tracked shell scripts
+        id: scripts
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          git ls-files -z '*.sh' > "$RUNNER_TEMP/scripts.list"
+          [ -s "$RUNNER_TEMP/scripts.list" ] || { echo "no tracked *.sh files"; exit 1; }
+          tr '\0' '\n' < "$RUNNER_TEMP/scripts.list"
+      - name: bash -n on every tracked shell script
+        if: ${{ !cancelled() && steps.scripts.outcome == 'success' }}
+        run: |
+          mapfile -d '' files < "$RUNNER_TEMP/scripts.list"
+          rc=0
+          for f in "${files[@]}"; do bash -n -- "$f" || rc=1; done
+          exit "$rc"
+      - name: Install shellcheck
+        id: shellcheck
+        if: ${{ !cancelled() && steps.scripts.outcome == 'success' }}
+        env:
+          SHELLCHECK_VERSION: "0.11.0"
+          SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+        run: |
+          # Pinned upstream release, not apt: Ubuntu's 0.9.0 reports SC2120 in
+          # the ported, hash-pinned .specify/scripts/bash/common.sh, which the
+          # 0.11.0 the local gate uses does not.
+          tarball="$RUNNER_TEMP/shellcheck.tar.xz"
+          curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors -o "$tarball" "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          echo "$SHELLCHECK_SHA256  $tarball" | sha256sum -c -
+          tar -xJf "$tarball" -C "$RUNNER_TEMP"
+          sudo install -m 0755 "$RUNNER_TEMP/shellcheck-v$SHELLCHECK_VERSION/shellcheck" /usr/local/bin/shellcheck
+          shellcheck --version | grep -Fx "version: $SHELLCHECK_VERSION"
+      - name: shellcheck -S warning on every tracked shell script
+        if: ${{ !cancelled() && steps.shellcheck.outcome == 'success' }}
+        run: |
+          mapfile -d '' files < "$RUNNER_TEMP/scripts.list"
+          shellcheck -S warning -- "${files[@]}"

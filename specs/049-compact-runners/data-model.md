@@ -1,0 +1,5 @@
+# Data model: Existing records only
+
+Runner identity is (workspaceId, id); existing policy, capabilities, status, drain intent and enrollment-pending fields remain authoritative. Project identity is (workspaceId, id); names need not be unique. Project repo_ids plus control_repo_id define membership. Configured projects are a derived display selection using Runner.policy.repo_ids: null/absent → all current workspace projects, [] → none, explicit IDs → projects with any membership intersection. Include paused projects and deduplicate by project ID. Readiness, runtime policy and reported capabilities do not determine this selection.
+
+No persisted entity, migration or transition is added. Existing drain/resume, re-enroll, revoke and edit operations retain their API semantics. Re-enrollment response stays in memory only for the current detail view. Project read loading/error/empty are presentation states; errors never imply no access. Identity changes remount resource owners to discard data and enrollment state.

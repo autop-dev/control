@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AUTOP / GitHub App icons / Less padding</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #121415; color: #e2e2e3; font: 14px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    main { max-width: 1160px; margin: auto; padding: 48px 32px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-bottom: 24px; border-bottom: 1px solid #393f42; }
+    .brand { font-size: 18px; letter-spacing: 2px; }
+    .brand span, .sage { color: #a1d2ae; }
+    .eyebrow { color: #939b95; font-size: 11px; letter-spacing: 1px; }
+    h1 { font: 500 clamp(26px, 4vw, 40px)/1.2 system-ui, sans-serif; letter-spacing: -1px; margin: 28px 0 12px; }
+    .intro { color: #c1c9c0; max-width: 740px; margin: 0 0 32px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    article { border: 1px solid #393f42; background: #0c0e0f; }
+    .large { display: block; width: 100%; height: auto; }
+    .caption { padding: 18px 20px; border-top: 1px solid #393f42; }
+    .number { color: #939b95; font-size: 10px; }
+    h2 { margin: 4px 0; font-size: 16px; font-weight: 500; }
+    .blue { color: #aecadc; } .amber { color: #ebc077; }
+    .caption p { margin: 0; font-size: 11px; color: #c1c9c0; }
+    a { color: #e2e2e3; text-underline-offset: 4px; }
+    a:hover { color: #a1d2ae; } a:focus-visible { outline: 2px solid #a1d2ae; outline-offset: 5px; }
+    .sizes { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+    .round { border-radius: 50%; }
+    .light { background: #e2e2e3; padding: 8px; display: flex; align-items: center; margin-left: auto; }
+    .download { display: inline-block; margin-top: 16px; font-size: 11px; }
+    footer { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-top: 28px; color: #939b95; font-size: 10px; }
+    footer span { display: inline-flex; align-items: center; gap: 8px; }
+    i { display: inline-block; width: 10px; height: 10px; background: var(--swatch); }
+    @media (max-width: 640px) { main { padding: 24px 20px; } header { align-items: start; } header .eyebrow { max-width: 110px; text-align: right; } .grid { grid-template-columns: 1fr; } .large { max-height: 320px; object-fit: contain; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><div class="brand"><span>&gt;_</span> AUTOP</div><div class="eyebrow">GITHUB APPS / ICON FAMILY</div></header>
+    <h1>Same symbols. Less padding.</h1>
+    <p class="intro">Symbols enlarged by 40% from the original spacing, with about 11–12% minimum edge padding. Same colors and shapes. <a href="../preview.html">Compare original spacing ↗</a></p>
+    <div class="grid">
+      <article>
+        <img class="large" src="autop-atc.svg" width="512" height="512" alt="Autop ATC icon: orange control tower">
+        <div class="caption"><div class="number">01 / COORDINATE</div><h2 class="amber">Autop ATC</h2><p>A clear view. Coordinated execution.</p>
+          <div class="sizes" aria-label="ATC icon at 48 and 32 pixels and in circular crops"><img src="autop-atc.svg" width="48" height="48" alt=""><img src="autop-atc.svg" width="32" height="32" alt=""><img class="round" src="autop-atc.svg" width="40" height="40" alt=""><span class="light"><img class="round" src="autop-atc.svg" width="32" height="32" alt=""></span></div>
+          <a class="download" href="autop-atc.svg" download>SVG ↗</a> · <a class="download" href="autop-atc.png" download>PNG 200 ↗</a> · <a class="download" href="autop-atc-512.png" download>PNG 512 ↗</a>
+        </div>
+      </article>
+      <article>
+        <img class="large" src="autop-coder.svg" width="512" height="512" alt="Autop Coder icon: muted blue command prompt">
+        <div class="caption"><div class="number">02 / BUILD</div><h2 class="blue">Autop Coder</h2><p>The prompt becomes the implementation.</p>
+          <div class="sizes" aria-label="Coder icon at 48 and 32 pixels and in circular crops"><img src="autop-coder.svg" width="48" height="48" alt=""><img src="autop-coder.svg" width="32" height="32" alt=""><img class="round" src="autop-coder.svg" width="40" height="40" alt=""><span class="light"><img class="round" src="autop-coder.svg" width="32" height="32" alt=""></span></div>
+          <a class="download" href="autop-coder.svg" download>SVG ↗</a> · <a class="download" href="autop-coder.png" download>PNG 200 ↗</a> · <a class="download" href="autop-coder-512.png" download>PNG 512 ↗</a>
+        </div>
+      </article>
+      <article>
+        <img class="large" src="autop-reviewer.svg" width="512" height="512" alt="Autop Reviewer icon: sage checkmark">
+        <div class="caption"><div class="number">03 / REVIEW</div><h2 class="sage">Autop Reviewer</h2><p>A clear verdict on every change.</p>
+          <div class="sizes" aria-label="Reviewer icon at 48 and 32 pixels and in circular crops"><img src="autop-reviewer.svg" width="48" height="48" alt=""><img src="autop-reviewer.svg" width="32" height="32" alt=""><img class="round" src="autop-reviewer.svg" width="40" height="40" alt=""><span class="light"><img class="round" src="autop-reviewer.svg" width="32" height="32" alt=""></span></div>
+          <a class="download" href="autop-reviewer.svg" download>SVG ↗</a> · <a class="download" href="autop-reviewer.png" download>PNG 200 ↗</a> · <a class="download" href="autop-reviewer-512.png" download>PNG 512 ↗</a>
+        </div>
+      </article>
+    </div>
+    <footer><span><i style="--swatch:#121415; border:1px solid #393f42"></i>CHARCOAL #121415</span><span><i style="--swatch:#a1d2ae"></i>SAGE #A1D2AE</span><span><i style="--swatch:#aecadc"></i>BLUE #AECADC</span><span><i style="--swatch:#ebc077"></i>AMBER #EBC077</span><span>512 × 512 · VECTOR PATHS · NO FONT DEPENDENCIES</span></footer>
+  </main>
+</body>
+</html>

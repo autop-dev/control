@@ -1,0 +1,98 @@
+{
+  "source": "autop-dev/control",
+  "commit": "9fcb281c9f7b8bba0b863d467745b5e267cf6efe",
+  "files": {
+    ".specify/.gitignore": {
+      "upstream_sha256": "8c908410d177a1ef3d0dee16d7ad55f2ac3333df3104c4d4adee1c9b82f1dbc1",
+      "sha256": "8c908410d177a1ef3d0dee16d7ad55f2ac3333df3104c4d4adee1c9b82f1dbc1"
+    },
+    ".specify/init-options.json": {
+      "upstream_sha256": "e8efba0c4b4682e3d8fa8bc6a50c5a748a748823ff540b85ec54347f07de3113",
+      "sha256": "e8efba0c4b4682e3d8fa8bc6a50c5a748a748823ff540b85ec54347f07de3113"
+    },
+    ".specify/integration.json": {
+      "upstream_sha256": "b51b64e22eafb9202755920e83cf3ad63f94354312e97694dd5fce6bdc52644e",
+      "sha256": "b51b64e22eafb9202755920e83cf3ad63f94354312e97694dd5fce6bdc52644e"
+    },
+    ".specify/memory/.constitution-template.json": {
+      "upstream_sha256": "8fc4b39294bae0c10d59547ad7d415b6f0e890d656cbf7171dd567f4e9054711",
+      "sha256": "8fc4b39294bae0c10d59547ad7d415b6f0e890d656cbf7171dd567f4e9054711"
+    },
+    ".specify/memory/constitution.md": {
+      "upstream_sha256": "d2d764f895fae66f1644629e4976f8550e10894f5982b0367db0e30054ce5938",
+      "sha256": "045ddf1010a53fd1a9fcc806dd0c3d1e0eca55c70294fc4d3410e6cbc2c95b65"
+    },
+    ".specify/scripts/bash/check-prerequisites.sh": {
+      "upstream_sha256": "daa377146db4fb69912f42611a7b91c5d55873b3e3e27ed33bd8d67505826344",
+      "sha256": "daa377146db4fb69912f42611a7b91c5d55873b3e3e27ed33bd8d67505826344"
+    },
+    ".specify/scripts/bash/common.sh": {
+      "upstream_sha256": "170e91ece502b88d83c715e427473843e0b358f550e86e3ff524546df405a9ca",
+      "sha256": "657d584e6a7f6821c8d6d2975f76b0e4a001d0f78ec166c4a85bf536710a68f1"
+    },
+    ".specify/scripts/bash/create-new-feature.sh": {
+      "upstream_sha256": "9f7a741d9766a6c1c5d5e44368f2c6bea6026b399ff6f0055870f760afdb8726",
+      "sha256": "a78300cca39087b380b3ab1ed43f67b5cbc9ef05bdbf3027bacfcfb228d72ced"
+    },
+    ".specify/scripts/bash/resolve-template.sh": {
+      "upstream_sha256": "829e227096abc8bf0889889ec9f792f503ca5d395b7836a8a7eb739ee75214e7",
+      "sha256": "829e227096abc8bf0889889ec9f792f503ca5d395b7836a8a7eb739ee75214e7"
+    },
+    ".specify/scripts/bash/setup-plan.sh": {
+      "upstream_sha256": "d0bd298c026446f3c63167130d65e49e4aa4485de6bef18bcdfd57b19aa0de96",
+      "sha256": "d0bd298c026446f3c63167130d65e49e4aa4485de6bef18bcdfd57b19aa0de96"
+    },
+    ".specify/scripts/bash/setup-tasks.sh": {
+      "upstream_sha256": "4a33dd1e6c32ddc7d570f4b538572c54069192573eed0ec654d9fb826e31a4fe",
+      "sha256": "4a33dd1e6c32ddc7d570f4b538572c54069192573eed0ec654d9fb826e31a4fe"
+    },
+    ".specify/templates/checklist-template.md": {
+      "upstream_sha256": "856532b3cb66171c662cc16f16b31a5856e4655a8666aad1e545bbfc7f603ca1",
+      "sha256": "856532b3cb66171c662cc16f16b31a5856e4655a8666aad1e545bbfc7f603ca1"
+    },
+    ".specify/templates/constitution-template.md": {
+      "upstream_sha256": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3",
+      "sha256": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3"
+    },
+    ".specify/templates/plan-template.md": {
+      "upstream_sha256": "7e637502d41eccf0ca672496636365691fdca62ef37b27ec07fcb412dbfa90d4",
+      "sha256": "7e637502d41eccf0ca672496636365691fdca62ef37b27ec07fcb412dbfa90d4"
+    },
+    ".specify/templates/spec-template.md": {
+      "upstream_sha256": "3945437fc35cd30a5b2bf7beea680337c3516826d3efa5a6b92c4a7eca1ba28e",
+      "sha256": "3945437fc35cd30a5b2bf7beea680337c3516826d3efa5a6b92c4a7eca1ba28e"
+    },
+    ".specify/templates/tasks-template.md": {
+      "upstream_sha256": "fc29a233f6f5a27ca31f1aa46b596af6500c627441c6e62b2bc4a1d721525842",
+      "sha256": "a53f139fe3b8baba48159541e57d80cd3f902b7bf315097f6068638e4b1c7a1d"
+    },
+    ".claude/skills/speckit-analyze/SKILL.md": {
+      "upstream_sha256": "72a6e6ff794e3099debe70e492433b94e6c8da57e49e03e8711b506ecfc3e608",
+      "sha256": "c18165d0f2d78a0b6489b2568ef05e0722ce593544ea8864d023839c9aff76bc"
+    },
+    ".claude/skills/speckit-checklist/SKILL.md": {
+      "upstream_sha256": "34c8c681f5472f2790d65ac29ca01e23f4f32ab6f06c9dca1b38fc89e2cfba86",
+      "sha256": "2ba005f894063870cb4f57e94de8b1f419915aa5ffa0aeb2d0c76cd79563a81f"
+    },
+    ".claude/skills/speckit-clarify/SKILL.md": {
+      "upstream_sha256": "f4b3f2c95087ac2343c0b67faff67f7223d34213ca1816aa25908db5b9aff0ac",
+      "sha256": "42097413b559a398b4d3c0ef464c21111fe64d3a36408620ab2b0917d36ad55f"
+    },
+    ".claude/skills/speckit-constitution/SKILL.md": {
+      "upstream_sha256": "a93047917a5fefeefff7aa35991109ce8f9938c4890e52206408b511bf756eb5",
+      "sha256": "4e1745778e2c11926bde6460a34d6694659dc94f0c4269e44efc5bbc8a69fc41"
+    },
+    ".claude/skills/speckit-plan/SKILL.md": {
+      "upstream_sha256": "dce71b7e40c61f57d3f2bbb9b3b452336bc9fa331f6ab12dbe36a475849f8cba",
+      "sha256": "da9142a643f8649e62234c61836c8a67fc9a84ae6b788f19979c9e5147d075b2"
+    },
+    ".claude/skills/speckit-specify/SKILL.md": {
+      "upstream_sha256": "42fe016b9183bb8fa7ce7c65e04ea8d382f7f2abfc94849aeead999247675886",
+      "sha256": "c31435f4fde732009eca8ae26a6145b3702c32a558a2529df10afcb5c98f50c5"
+    },
+    ".claude/skills/speckit-tasks/SKILL.md": {
+      "upstream_sha256": "597853362a0a770fe967c5d56136e2db38de1aa7b97b89552db667b70ac493c1",
+      "sha256": "3112ce33ffd498cf8a59dee4f417e233aaf4c2444574c8d95e8f756ded89392a"
+    }
+  }
+}

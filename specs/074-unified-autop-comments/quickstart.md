@@ -1,0 +1,3 @@
+# Validation guide: Unified Autop comments
+
+Future implementation validation uses disposable PostgreSQL and fake GitHub/provider transports; do not send live production commands for a seam test. Implement dependencies on the epic branch, then run each repository's full gates from tasks.md through autop-tool-output in separate foreground calls. US14's tests/test_unified_comments_seam.py covers all four surfaces, explicit and conversational actions, code→review, review→conditional repair→review, clean/blocked results, legacy aliases and mixed protocol versions. Expected behavior is defined by S14.1–S14.3 and the named owning-story tests. Gates have not been run against unimplemented product work. No screenshot/UI test is required for this feature.

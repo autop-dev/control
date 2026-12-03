@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "inputs/audit.md",
+      "sha256": "edda52feb75550a6b10c90fb4e948474c97bda41f56418916501d3e72113de4e"
+    },
+    {
+      "path": "inputs/design-proposal.md",
+      "sha256": "a022ad099ed1d05e75a6c765645f404fc4ff563fd8c18fbb2f936e3664e43e1f"
+    },
+    {
+      "path": "inputs/wireframes.md",
+      "sha256": "1b81309ba6184bc179fd4221dcb0ff5b12413a9a922543a555cf717d49768318"
+    },
+    {
+      "path": "inputs/rollout.md",
+      "sha256": "ab8a4e4c79f4c96e2598ffbf3d809d00ad1e692360660aa23a83302ffdfd959a"
+    },
+    {
+      "path": "inputs/evidence.md",
+      "sha256": "7db8243ff7e6711748a951f2164b120bd06d7472848b8f4e8da3c1bdf513c254"
+    },
+    {
+      "path": "contracts/ui-contract.md",
+      "sha256": "acf4c5163e9354d9fd5be1bb0e15f0bb8bb6a0c8d1a886a99f5b394e6cfa1f37"
+    },
+    {
+      "path": "inputs/research.md",
+      "sha256": "ba9f9dd3719b3e006cd1ecab557b65bd2b88a239d80a04188b63134af814ab21"
+    },
+    {
+      "path": "inputs/data-model.md",
+      "sha256": "ba051163876f955529a3c6a42847c11a0b214250d1a85d9de057bb009aba48da"
+    },
+    {
+      "path": "inputs/quickstart.md",
+      "sha256": "f8e49c3eef59f33c17fcfda93e26b3d7f93dc1c7ac80d0ae7d60a7c72121ab30"
+    },
+    {
+      "path": "inputs/DECISIONS.md",
+      "sha256": "05e73af8a240341b17b3c397460b606a737192bded323adb69f0533594f24bd1"
+    }
+  ]
+}

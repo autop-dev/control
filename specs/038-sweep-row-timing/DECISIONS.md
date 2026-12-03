@@ -1,0 +1,7 @@
+# Decisions: Drop the Started/finished text from board sweep rows
+
+## 2026-10-10 — The sweep row's timing sentence goes; the badge and the Updated column carry its meaning
+
+Spec 024 US4 (S4.2, FR-014) asked a sweep row to make "start plus finish or running status" readable, and the Jobs list implemented that as a second line in the State cell: `Started <age>, finished <age>` or `Started <age>, running`. A sweep takes seconds, so the finished form shows the same age twice and reads as a defect; the user asked for the block to go. Decision: remove the sentence entirely, in both forms, and keep the badge (`running` / `finished` / `finished with error`) as the only state indicator in that cell and the Updated column (finish time, or start time while running) as the only time on the row. The deviation from spec 024's S4.2 is intentional: the information is still on the row, once.
+
+Rejected: showing only `Started <age>` while running and nothing when finished (two shapes for one cell, and the Updated column already shows the start while running); replacing the sentence with a duration (`took 3s`) (sweeps are not jobs; their duration is not something anyone acts on, and a duration invites the same "so what" the user raised); keeping the sentence on narrow viewports because the Updated column is hidden there (job rows show no time there either, and the badge still says whether the sweep runs).

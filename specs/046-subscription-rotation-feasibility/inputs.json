@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "inputs/research.md",
+      "sha256": "d33244463cd02345d14a272fcbc7c07f491842e69aa41071dfbf584b4c9c5a27"
+    },
+    {
+      "path": "inputs/quickstart.md",
+      "sha256": "f81e0da4791ffcd39aa131d9a47013071f23e9e573d0f09908804158e778f221"
+    }
+  ]
+}

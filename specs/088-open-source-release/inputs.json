@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "contracts/copy.md",
+      "sha256": "5ed2164ee021249071878282d28ea8db77523760ed8aa06a519ff5d69446e224"
+    },
+    {
+      "path": "contracts/launch-copy.md",
+      "sha256": "8cb328ed21fa35592a2e9d2b3e86495bd58b5d18a3742d9216a815eb5f5bf4ae"
+    }
+  ]
+}

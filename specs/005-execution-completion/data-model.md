@@ -1,0 +1,5 @@
+# Data model
+
+No SQL migration or new runtime-state authority. US1 extends existing pinned `spec.files` at negotiated protocol >=11. The optional `inputs.json` version-1 object has exactly `version` and `files`; each entry has exactly `path` and lowercase `sha256`. All content is transported as strict UTF-8 strings; US4 validates the exact packet key set into byte values without I/O, then installs the complete byte set under excluded `.autop/spec/` before the agent. The manifest is optional only after a confirmed ATC 404, never an unreadable response. Full limits/path/state/error contracts are in staged plan.md.
+
+US2 uses existing issue labels/dependencies, job subtype/state and outbox actions. US3 rederives completion from existing fields. Their scopes/anchors are preserved. Protocol8/10 assignments remain reserved on the epic base; final release preserves their actual implementations where required. No credential, executable input, binary/archive asset or external fetch enters this model.
