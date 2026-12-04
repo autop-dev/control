@@ -280,7 +280,8 @@ agent by default.
 
 ## Assumptions
 
-- 14872445 is the operator's GitHub user id (`gh api users/givip`, 2026-12-04).
+- The platform administrator has GitHub user id 14872445 (verified through the
+  GitHub API on 2026-12-04).
 - The production VM is linux/amd64; the lock carries hashes for every
   published wheel of each pinned version, so it installs on CI and the VM.
 - Runner-side commits and pushes need no repository hooks; the agent's own
