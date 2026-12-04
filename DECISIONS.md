@@ -2950,3 +2950,25 @@ the hand-off comment. Body markers are unchanged. runner#269.
 Rejected: `Autop recovery for #N` / `Autop WIP after … for #N` titles, which
 hid what the PR does in every list view. Also rejected: putting the details in
 the PR body, which the operator asked to keep standard.
+
+## C97 — The plane container gets no swap; one slow readiness poll keeps traffic
+
+2026-12-04, operator request after a ~3-minute console outage (15:22–15:26
+UTC). `atc` hit its 320 MB `mem_limit` while Docker's default allowance let it
+swap as much again, so it thrashed inside its own cgroup while the e2-small
+host still had free RAM. Caddy then marked the only upstream down after a
+single slow `/readyz` and answered 503 to everything. atc#4: the limits are
+sized for the e2-small actually running (atc 640m, postgres 512m), `atc` has
+`memswap_limit` equal to its limit, so it is OOM-killed and restarted in
+seconds (leases and epochs already cover a crash). Caddy needs three
+consecutive failed polls (`health_fails 3`), and `atc-diag mem` shows RAM,
+swap and major faults per service. PostgreSQL keeps the default swap
+allowance, because a killed backend restarts the whole server, and its new
+limit applies only when the operator recreates it.
+
+Rejected: only raising the limits, which keeps the minutes-long thrash at the
+new ceiling. Also rejected: dropping the active health check, which would
+route traffic to a release whose schema is stale. Also rejected: resizing to
+e2-medium first, a restricted infrastructure change that would hide the
+cgroup swap behaviour rather than fix it. The atc growth to ~520 MB within a
+day of starting (≈ 59 MB idle in rehearsal) is open and tracked separately.
