@@ -2972,3 +2972,32 @@ route traffic to a release whose schema is stale. Also rejected: resizing to
 e2-medium first, a restricted infrastructure change that would hide the
 cgroup swap behaviour rather than fix it. The atc growth to ~520 MB within a
 day of starting (≈ 59 MB idle in rehearsal) is open and tracked separately.
+
+## C98 — `main` changes through PRs; secret scanning on; deploy identities checked
+
+2026-12-04, operator request after the security review of the public
+repositories (spec 095). Each product repository has a "main protection"
+ruleset: no deletion or force-push, and in atc, web, landing, skills and
+control a PR whose required checks come from GitHub Actions (app 15368):
+atc `tests (0)`–`tests (2)`, `coverage`, `lint`, `deployment-checks`; web
+`web`; landing `site`, `installer`; skills `check`; control `gates`.
+Path-filtered and push-only jobs are not required, so no PR waits on a check
+that never runs. Linear history and merge-method limits are not set because
+epic release PRs need merge commits. The organisation admin bypasses only
+through a PR, except in control, where `always` keeps spec authoring's
+direct push to `main`. runner gets no PR rule yet: `cut-release.yml` pushes the
+release commit with `GITHUB_TOKEN`, which a ruleset cannot exempt; it gains
+the PR rule once that workflow opens a release PR. Secret scanning, push
+protection and Dependabot alerts are on for every public repository.
+
+The three Workload Identity providers were read the same day: each
+condition requires owner 334151979, the current repository id (atc
+1482264322, web 1482264674, landing 1482263964), `refs/heads/main`, that
+repository's `ci.yml` on main as `workflow_ref`, and a push or dispatch
+event; each deploy account's `workloadIdentityUser` binding names only its
+pool and repository id. No archived repository id remains. Procedure:
+`docs/operator/repository-security-settings.md`.
+
+Rejected: requiring linear history (breaks epic ancestry); `always` bypass
+for the admin everywhere (keeps a stolen session's direct push to deploying
+branches); requiring the release workflow's path-filtered checks.

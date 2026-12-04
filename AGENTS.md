@@ -172,8 +172,10 @@ the external Autopilot workspace. Everything else: assume, record, continue.
 
 ### Permissions (pre-approved)
 
-Create and edit files in the Autop repos; branches, commits, and pushes to their
-`main` while the repos are pre-alpha and single-developer; local venvs and
+Create and edit files in the Autop repos; branches, commits, pushes of
+feature branches and pull requests into `main` (since C98, `main` in atc,
+web, landing and skills accepts changes only through a PR with its CI checks;
+control and runner still take direct pushes); local venvs and
 `node_modules`; running Compose locally on non-production ports; disposable
 PostgreSQL containers; writing to, committing and pushing this control repo. These interactive
 permissions do not override a dispatched job's branch or publication guards.
