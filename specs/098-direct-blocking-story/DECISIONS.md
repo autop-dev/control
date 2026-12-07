@@ -2,7 +2,7 @@
 
 ## 2026-12-07 — One story in a repository is direct whatever it blocks; supersedes a spec 074 decision (operator)
 
-The operator, on `prospin-dev/prospin-api#826`: the story "was created to the epic branch, but it was single pr in this branch so it should be targeted to main directly". Spec 074's "A direct story must not block a sibling in another repository" (2026-11-13) is superseded. Rejected: keeping the exclusion (the most common two-repository epic, an API change and its consumer, always paid two PRs, two reviews and a finalize run for one diff).
+The operator, referring to a customer's API story: the story "was created to the epic branch, but it was single pr in this branch so it should be targeted to main directly". Spec 074's "A direct story must not block a sibling in another repository" (2026-11-13) is superseded. Rejected: keeping the exclusion (the most common two-repository epic, an API change and its consumer, always paid two PRs, two reviews and a finalize run for one diff).
 
 ## 2026-12-07 — Approval of the held PR unblocks the sibling; the PR is not merged early (operator)
 
