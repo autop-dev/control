@@ -3,7 +3,7 @@
 **Feature Branch**: `098-direct-blocking-story` (spec identifier; authoring on control main)
 **Created**: 2026-12-07
 **Status**: Ready for planning. Decisions recorded in `DECISIONS.md`.
-**Input**: operator, on `prospin-dev/prospin-api#826`: "was created to the epic branch, but it was single pr in this branch so it should be targeted to main directly." Survey: fix · P2 · `autop-dev/atc`, `autop-dev/runner`, `autop-dev/skills` · not backwards-incompatible · no human task. Operator's choice for the blocked sibling: the direct PR stays held for the coordinated release, and its approval unblocks the sibling.
+**Input**: operator, referring to a customer's API story: "was created to the epic branch, but it was single pr in this branch so it should be targeted to main directly." Survey: fix · P2 · `autop-dev/atc`, `autop-dev/runner`, `autop-dev/skills` · not backwards-incompatible · no human task. Operator's choice for the blocked sibling: the direct PR stays held for the coordinated release, and its approval unblocks the sibling.
 
 ## Context
 
@@ -27,8 +27,7 @@
   always gets an integration branch in the API repository for a single PR:
   one story PR into `epic/<slug>`, then a second release PR of the same diff
   into the default branch, with a second review and a finalize run. This is
-  what `prospin-dev/prospin-api#826` (epic `#825`, sibling
-  `prospin-dev/prospin-admin#311`) went through.
+  what the customer's API story, epic, and admin sibling went through.
 - A blocker is "open" in four readers, all by issue state: the sweep
   (`boardrules.open_blockers`, `rule_unblock`, fed by
   `boardsnap.ref_details`), the plane's publication-boundary hold
