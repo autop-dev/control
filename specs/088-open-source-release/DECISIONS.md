@@ -106,3 +106,20 @@ The release only pulls images the host lacks, so a floating tag is fetched
 once and never refreshed. Caddy is now pinned by digest and updated by a
 reviewed change (atc#470). Rejected: pulling on every release (an untested
 image could arrive with an unrelated change).
+
+## 2026-12-12 — Control main failure was a private-reference regression
+
+Control [CI run 48855981994](https://github.com/autop-dev/control/actions/runs/48855981994)
+started on 2026-12-11 at 19:14 UTC, acquired a runner, completed setup and the
+shell gates, and failed only when the reference guard found two private project
+names introduced by spec 100. GitHub's
+[nearest prior Actions incident](https://stspg.io/63dlnl09zxzw) was resolved
+on 2026-12-10 at 17:32 UTC, more than 25 hours before this run, so it did not
+overlap the failure. The verdict for control#7 is a real regression, repaired
+on `main` by `b7625ce`; [CI run 48857127531](https://github.com/autop-dev/control/actions/runs/48857127531)
+then passed at that repaired commit.
+
+Rejected: classify the failure as provider or infrastructure trouble (the
+assertion named the introduced lines and every non-test gate ran), rerun the
+unchanged failing commit (it would deterministically find the same names), or
+duplicate the already-landed content repair on the issue branch.
