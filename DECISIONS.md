@@ -3037,3 +3037,26 @@ boundary withholds).
 
 Not covered: the `pr_review` checkout has no `.venv`, so the reviewer still
 cannot execute tests. That is a separate change.
+
+## C100 — The PR reviewer runs the tests a PR adds or changes
+
+2026-12-12, operator request, same analysis as C99. Two of atc#27's three
+reviews said "inspected but not executed", and the third found a test that
+crashed on its first run, after the repair rounds were spent. A `pr_review`
+with a repository checkout now gets a paragraph (runner `review.py`,
+`TEST_RUN_PARAGRAPH`): the checkout is disposable, so the reviewer may create
+the repository's local environment in it as its AGENTS.md describes (never
+editing tracked files) and run only the changed test files through
+`autop-tool-output`. A changed test that fails or crashes is BLOCKING; an
+environment it cannot prepare is one SHOULD, never a block; tests that skip
+for a missing service are not failures. The R048 per-command cap and the
+turn budget are unchanged. With C99 a database-backed test actually runs.
+
+Rejected: the full suite (atc takes about 9 minutes, longer than the
+command cap); a runner-built environment before the review (installs
+dependencies on every review of every repository, including PRs without test
+changes); leaving it to CI (the reviewer does not wait for CI, and epic PRs
+run none).
+
+Unchanged: the Codex pre-review keeps core 3d40aa5's "do not run tests"
+line. It reviews before publication, and the coder runs the gates then.
