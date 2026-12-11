@@ -3001,3 +3001,39 @@ pool and repository id. No archived repository id remains. Procedure:
 Rejected: requiring linear history (breaks epic ancestry); `always` bypass
 for the admin everywhere (keeps a stolen session's direct push to deploying
 branches); requiring the release workflow's path-filtered checks.
+
+## C99 — Runners may offer jobs a disposable test PostgreSQL
+
+2026-12-12, operator request after atc#27 stopped at the review round cap.
+The coder runner had no PostgreSQL, so atc's store tests skipped locally.
+The reviewer only read them, and PRs into `epic/*` run no CI (C56), so
+concurrency fixes with lock-order regression tests were never run anywhere.
+The final blocker was a test that crashed as soon as it ran
+(`PausedConnection` lacked `transaction()`); a single run would have caught it.
+
+A container runner may now add `deploy/compose.testdb.yml` (runner) as the
+sibling `compose.override.yml` of its rendered compose file. It adds a
+`postgres:17` service: tmpfs storage, fixed non-secret credentials, no
+published port, on an `internal` network that only the runner joins. It also
+sets `ATC_TEST_DATABASE_URL` on the runner. Jobs inherit it through
+`credentials/env.job_env`, which strips only credential-shaped variables.
+`setup/container.compose_argv` adds the override as a second `-f` when the
+file exists, so setup, upgrades and rollbacks keep it (an explicit `-f`
+disables Compose's own override discovery). atc's `tests/conftest.py` adds
+a hash of the job directory to every test database name inside a job and
+drops the databases when the session ends. Concurrent jobs sharing the server
+can then never `DROP DATABASE … WITH (FORCE)` each other's databases. Local
+and CI names are unchanged. The atc `pytest` gate stays `local`; its note now
+says the store tests run when the variable is set. CI remains authoritative
+for coverage.
+
+Rejected: raising `limits.reviewer_rounds` (more rounds of unexecuted
+concurrency fixes); running atc CI on `epic/*` PRs (reverses C56, and CI
+lands after the review it should inform); baking PostgreSQL into the runner
+image (every customer pays for one repository's need, and the runner would
+run a server process next to agent children); a per-job container started by
+the runner (needs Docker access inside the runner, which the container
+boundary withholds).
+
+Not covered: the `pr_review` checkout has no `.venv`, so the reviewer still
+cannot execute tests. That is a separate change.
