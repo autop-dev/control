@@ -17,12 +17,12 @@ stargaze-org/stargaze-serverless#815; "It was working previously."
   deployed 2026-12-05 14:09 UTC) no unified `@autop` comment on a pull request
   has received a reply or started work. The last unified reply anywhere was
   2026-12-05 11:42 UTC (autop-dev/runner#2); before that the plane answered
-  within seconds (prospin-dev/prospin-api#548, 2026-12-02).
+  within seconds (a customer API pull request, 2026-12-02).
 - On 2026-12-11 stargaze-org/stargaze-serverless#815 received
   `@autop please review pr` (16:40 UTC) and the exact shortcut
   `@autop review` (16:47 UTC). Neither produced a reply, a status or a job.
 - Direct role handles (`@autop-reviewer`, `@autop-coder`) still work
-  (prospin-dev/prospin-web#412, 2026-12-09): they do not pass through the
+  (a customer web pull request, 2026-12-09): they do not pass through the
   unified-comment policy guard.
 - Code path: the unified-comment guard checks a native-parent hold for every
   target. Since #15 that check reads the target's native parent with a
