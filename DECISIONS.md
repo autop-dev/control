@@ -3062,3 +3062,35 @@ run none).
 
 Unchanged: the Codex pre-review keeps core 3d40aa5's "do not run tests"
 line. It reviews before publication, and the coder runs the gates then.
+
+## C101 — One dedicated code review per draft: the pre-review's
+
+2026-12-12, operator question after spec 101. The implement contract has the
+coder run `/code-review high` up to three times before its draft (C15), and
+since spec 101 the pre-review runs the same built-in review on that draft. The
+second run is the more useful one: a separate route, usually a second model,
+without the coder's context, whose BLOCKING findings drive bounded repair.
+
+When the project has a usable `pre_review` route, the implement packet now
+carries `pre_review_follows: true`, set on the same check that enqueues the
+pre-review after publication. The runner then asks the coder for one full-diff
+read, the compliance table and the justified blocking fixes, tells it not to
+run a dedicated review, and leaves out the PreToolUse guard that demands one.
+The publish guard, the gates and the PR evidence are unchanged. This narrows
+C15's self-review loop; its stage order and the pre-review approval stand.
+
+Without a pre-review, and for issue mentions and C12 packets, the full
+self-review and its guard stay: there it is the only check before final review.
+Protocol maximum 38 in both repositories, not gated: an older runner ignores
+the key, and an older plane never sends it. Both fall back to the full review,
+so the two sides can ship in either order.
+
+Watch after rollout: pre-review repair rounds per PR and needs-human hand-offs.
+The risk is that defects the coder used to fix in its own session now cost a
+repair run each, against the same round caps.
+
+Rejected: keeping both (duplicate cost and time on every story); removing
+self-review altogether (cheap defects and missing criteria would spend repair
+rounds); capping the coder at one `/code-review` pass (still the same review
+twice); inferring it on the runner from `min_protocol` (another feature can
+raise it, so it does not say whether a pre-review follows).
