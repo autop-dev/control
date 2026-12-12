@@ -3001,3 +3001,64 @@ pool and repository id. No archived repository id remains. Procedure:
 Rejected: requiring linear history (breaks epic ancestry); `always` bypass
 for the admin everywhere (keeps a stolen session's direct push to deploying
 branches); requiring the release workflow's path-filtered checks.
+
+## C99 — Runners may offer jobs a disposable test PostgreSQL
+
+2026-12-12, operator request after atc#27 stopped at the review round cap.
+The coder runner had no PostgreSQL, so atc's store tests skipped locally.
+The reviewer only read them, and PRs into `epic/*` run no CI (C56), so
+concurrency fixes with lock-order regression tests were never run anywhere.
+The final blocker was a test that crashed as soon as it ran
+(`PausedConnection` lacked `transaction()`); a single run would have caught it.
+
+The runner provides the database itself, with no manual step on any host.
+`runner.json` gains `"test_postgres": {"env": "<NAME>"}`, set by
+`autop runner setup --test-postgres NAME`, cleared by `--no-test-postgres` and
+kept by every later setup and upgrade. The wizard rewrites the file on each
+run, so it carries the previous choice forward. Container installs get a
+`postgres:17` service in the generated compose file: tmpfs storage, fixed
+non-secret credentials, no published port, on an `internal` network that only
+the runner joins. Direct-host runners keep one labelled `autop-test-postgres`
+container up through the host's Docker, bound to `127.0.0.1:54329`, and
+export its URL at `runner run` startup. Without Docker the runner logs it and
+runs on. Jobs inherit the variable through `credentials/env.job_env`, which
+strips only credential-shaped variables. atc's `tests/conftest.py` adds a hash
+of the job directory to every test database name inside a job and
+drops the databases when the session ends. Concurrent jobs sharing the server
+can then never `DROP DATABASE … WITH (FORCE)` each other's databases. Local
+and CI names are unchanged. The atc `pytest` gate stays `local`; its note now
+says the store tests run when the variable is set. CI remains authoritative
+for coverage.
+
+Rejected: an operator-copied compose override (the first draft: a manual
+step on every host, and it did nothing for a direct-host runner); raising `limits.reviewer_rounds` (more rounds of unexecuted
+concurrency fixes); running atc CI on `epic/*` PRs (reverses C56, and CI
+lands after the review it should inform); baking PostgreSQL into the runner
+image (every customer pays for one repository's need, and the runner would
+run a server process next to agent children); a database container per job
+(slower start for every job, and a container runner has no Docker access).
+
+The reviewer running the changed tests is C100.
+
+## C100 — The PR reviewer runs the tests a PR adds or changes
+
+2026-12-12, operator request, same analysis as C99. Two of atc#27's three
+reviews said "inspected but not executed", and the third found a test that
+crashed on its first run, after the repair rounds were spent. A `pr_review`
+with a repository checkout now gets a paragraph (runner `review.py`,
+`TEST_RUN_PARAGRAPH`): the checkout is disposable, so the reviewer may create
+the repository's local environment in it as its AGENTS.md describes (never
+editing tracked files) and run only the changed test files through
+`autop-tool-output`. A changed test that fails or crashes is BLOCKING; an
+environment it cannot prepare is one SHOULD, never a block; tests that skip
+for a missing service are not failures. The R048 per-command cap and the
+turn budget are unchanged. With C99 a database-backed test actually runs.
+
+Rejected: the full suite (atc takes about 9 minutes, longer than the
+command cap); a runner-built environment before the review (installs
+dependencies on every review of every repository, including PRs without test
+changes); leaving it to CI (the reviewer does not wait for CI, and epic PRs
+run none).
+
+Unchanged: the Codex pre-review keeps core 3d40aa5's "do not run tests"
+line. It reviews before publication, and the coder runs the gates then.
