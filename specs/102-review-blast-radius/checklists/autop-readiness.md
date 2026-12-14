@@ -1,0 +1,17 @@
+# Autop readiness checklist: 102 review blast radius
+
+- [x] CHK001 — Does spec.md contain zero `[NEEDS CLARIFICATION]` markers? [Completeness, Spec]
+- [x] CHK002 — Is every user story independently testable and shippable as ONE pull request against the current codebase? [Coverage, Spec §User Scenarios] — US1 runner into `main`; US2 and US3 atc, each one PR into the integration branch; no story needs another.
+- [x] CHK003 — Does every FR-### appear in at least one Given/When/Then acceptance scenario? [Coverage, Spec §Requirements] — FR-001 US1 S1–S2; FR-002 S3; FR-003 S4; FR-004 S5, S9, S11; FR-005 S6; FR-006 S8, S10; FR-007 US2 S1, S4–S9; FR-008 US2 S2–S3; FR-009 US3 S1–S5; FR-010 US3 S6; FR-011 and FR-012 US3 S8.
+- [x] CHK004 — Does every acceptance scenario have a named test task in tasks.md tagged with its story (`[USn]`)? [Coverage, Tasks] — T104, T105; T205–T207; T303, T304.
+- [x] CHK005 — Does every task in tasks.md name the exact file path(s) it changes? [Clarity, Tasks]
+- [x] CHK006 — Does every story have at most 12 tasks as well as passing the code sizing gate (split if either limit fails)? [Scope, Tasks] — 6, 8, 5 tasks.
+- [x] CHK007 — Are Foundational-phase tasks assigned to the P1 story, with later stories marked as depending on it? [Consistency, Tasks] — no Foundational phase; the stories are independent.
+- [x] CHK008 — Does plan.md name every contract change (schema, API, config key, label, board field) and its consumers? [Completeness, Plan] — `BLAST-RADIUS:` lines, `(spec: defect)` citation, hold marker and notice, reason key `spec-defect`, settle detail `spec_defect_hold`; no config, schema or protocol change.
+- [x] CHK009 — Does the constitution reflect this workspace's architecture invariants and code-review hazards, and does the spec contradict none of them? [Consistency, Constitution] — FR-012 keeps the plane deterministic; the core-prompt divergence is in DECISIONS.md.
+- [x] CHK010 — Can a fresh agent implement each story from spec.md + plan.md + its `[USn]` tasks alone, with no chat history? [Clarity, Gap] — plan.md inlines the exact instruction, notice and reason text and names every file, function and insertion point.
+- [x] CHK011 — Does every story have evidence-based per-file code estimate ranges in tasks.md, with a combined upper bound <=300 added + deleted production-code lines across all repos, excluding blank lines, comments, docs and tests? [Scope, Tasks, Issue] — upper bounds 95, 128, 94.
+- [x] CHK012 — Has oversized or insufficiently bounded work been split into an epic with individually bounded story sub-issues, preserving acceptance/test coverage, shared contracts and explicit blockers? [Coverage, Spec, Dependencies] — three stories; the plane's two outcomes (hold, range) are separate stories.
+- [x] CHK013 — Are required gates and observed runtime (or unknown) recorded separately, with implementation/review/publication headroom considered and no gate skipped or timeout increased to fit oversized work? [Feasibility, Plan, Issue]
+- [x] CHK014 — Is every human-task justified by a concrete Human intervention section (Action, Why automation cannot, Evidence, Resume when), with ordinary automated work and dependency waits kept out of human labels? [Feasibility, Issue] — no human tasks; the SC-002 replay is an operator check after release.
+- [x] CHK015 — Is every issue body under its ceiling (4,096 bytes story/standalone/human task, 6,144 bytes epic) with the machine lines present? [Scope, Issue] — checked when the bodies are assembled.
