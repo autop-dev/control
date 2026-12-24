@@ -3103,13 +3103,27 @@ prior finding with its status. The runner's pre-review path read
 repair. On atc#71 two approvals of one head ended `fix_failed`, and the draft
 got `needs-human`.
 
-Pre-review now uses the final review's rule for resolved reports: a `FIXED` or
-`DECLINE ACCEPTED` report at a location the plane listed as a prior finding is
-rewritten out of finding shape before blockers are counted. The shared parser
-also accepts one parenthetical label between the location and the dash, the
-form both atc#71 verdicts used. `NOT FIXED`, a new finding at that location and
-a status with no prior finding still block. No protocol or prompt change.
+Pre-review now rewrites a resolved report out of finding shape before it counts
+blockers. A report resolves only at a location the plane listed as a prior
+finding; the shared parser also accepts one parenthetical label between the
+location and the dash, the form both atc#71 verdicts used. The reviewer's own
+verdict decides how strictly the text is read: under `REQUEST_CHANGES` a `FIXED`
+with any explanation still blocks; under `APPROVE` it resolves unless a bounded
+set of phrases says work remains. `NOT FIXED` and a new finding at that location
+always block. When every blocker of a result is resolved, its `REQUEST_CHANGES`
+becomes `APPROVE`, unless the context was truncated or a severity-tagged list
+item could not be parsed. No protocol or prompt change. Merged as runner PR #38;
+the full rules are the R002 amendment in the runner's `DECISIONS.md`.
 
-Rejected: trusting the `VERDICT: APPROVE` line over the findings (an approval
-that lists an open blocker would pass); only tightening the prompt (reviewers
+Final review shares the parser, so its `should` and `nit` gates follow the same
+phrase and label rules. Its default `blocking` gate is unchanged.
+
+Known limits: the phrases are not a reading of prose, so an approval saying
+"FIXED. But the query is still unsafe" passes to final review; and the override
+does not see an objection written as plain prose or an unbulleted `[BLOCKING]`
+line. The final review still judges the PR before a merge.
+
+Rejected: trusting the `VERDICT: APPROVE` line alone (an approval that lists an
+open blocker would pass); a wider word list (each addition read a complete fix
+as unfinished, or missed a partial one); only tightening the prompt (reviewers
 already vary the wording, and one variation holds the PR).
