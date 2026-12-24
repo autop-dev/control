@@ -3094,3 +3094,22 @@ self-review altogether (cheap defects and missing criteria would spend repair
 rounds); capping the coder at one `/code-review` pass (still the same review
 twice); inferring it on the runner from `min_protocol` (another feature can
 raise it, so it does not say whether a pre-review follows).
+
+## C102 — A pre-review's FIXED report is not a blocker
+
+2026-12-24, found while watching epic atc#60. A scoped pre-review lists each
+prior finding with its status. The runner's pre-review path read
+`- [BLOCKING] … — FIXED` as a new blocker and started a repair with nothing to
+repair. On atc#71 two approvals of one head ended `fix_failed`, and the draft
+got `needs-human`.
+
+Pre-review now uses the final review's rule for resolved reports: a `FIXED` or
+`DECLINE ACCEPTED` report at a location the plane listed as a prior finding is
+rewritten out of finding shape before blockers are counted. The shared parser
+also accepts one parenthetical label between the location and the dash, the
+form both atc#71 verdicts used. `NOT FIXED`, a new finding at that location and
+a status with no prior finding still block. No protocol or prompt change.
+
+Rejected: trusting the `VERDICT: APPROVE` line over the findings (an approval
+that lists an open blocker would pass); only tightening the prompt (reviewers
+already vary the wording, and one variation holds the PR).
