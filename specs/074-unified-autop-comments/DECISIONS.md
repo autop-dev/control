@@ -179,3 +179,23 @@ refusals in `authorize_request`); answering every refusal including read-only
 authors (lets anyone make the bot post); exempting the notice from the
 publication guard entirely (would post after the author's access was revoked,
 contradicting `test_refusal_reply_publication`).
+
+## D12 — 2026-12-27: An accepted comment gets an immediate `eyes` reaction
+
+On 2026-12-24 `@autop review` on a customer pull request worked, but its first
+visible sign, the "Selected: …" reply, took about 2.5 minutes, and the author
+read the silence as ignored. The cause of that delay was not established.
+
+Decision (autop-dev/atc#80): intake plans a `comment_ack` outbox action in the
+request's transaction. It is claimed before older rows, because behind a
+backlog it would arrive with the reply it exists to precede, and has its own
+group, so its failure never holds or skips the request. It is skipped for an
+author without write access (as D11: never answer strangers), a repository not
+every App covers, and a paused project. `eyes` means seen, not permitted: a
+request the full guard then refuses keeps it beside its refusal reply. Review
+bodies get none, since GitHub's REST API has no reactions on them.
+
+Rejected alternatives: planning the reaction with the "Selected" reply (arrives
+as late as the reply); an ordinary `reaction` row (waits behind any backlog);
+calling GitHub inside the webhook request (delays its answer and loses the
+outbox's retry); reacting without the write-access check.
